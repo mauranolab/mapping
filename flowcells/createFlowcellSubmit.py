@@ -107,7 +107,7 @@ def getFlowcellInfoFromFile(flowcellID):
     
     flowcellInfoFile.close()
     
-    flowcellInfoFileContent = [line.rstrip().split("\t") for line in flowcellInfoFileContent]
+    flowcellInfoFileContent = [line.rstrip("\r\n").split("\t") for line in flowcellInfoFileContent]
     
     startRow=0
     while(flowcellInfoFileContent[startRow][0] != "#Sample Name"):

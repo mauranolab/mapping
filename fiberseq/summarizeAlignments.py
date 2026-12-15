@@ -54,7 +54,7 @@ def main():
             for line in bed:
                 if not line.strip() or line.startswith("#"):
                     continue
-                fields = line.rstrip().split("\t")
+                fields = line.rstrip("\r\n").split("\t")
                 chrom, chromStart, chromEnd = fields[:3]
                 bed_regions.setdefault(chrom, []).append((int(chromStart), int(chromEnd)))
     
