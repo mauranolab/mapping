@@ -28,33 +28,33 @@ if [ -s "${FlowcellInfoFile}" ]; then
     
     case "${instrument}" in
     Balin)
-        readgroup_instrument="PL:ILLUMINA\\tCN:Maurano_Lab\\tPM:NextSeq_500"
+        readgroup_instrument="\\tPL:ILLUMINA\\tCN:Maurano_Lab\\tPM:NextSeq_500"
         ;;
     Gandalf)
-        readgroup_instrument="PL:ILLUMINA\\tCN:Maurano_Lab\\tPM:NextSeq_2000"
+        readgroup_instrument="\\tPL:ILLUMINA\\tCN:Maurano_Lab\\tPM:NextSeq_2000"
         ;;
     ISG_GridION)
-        readgroup_instrument="PL:ONT\\tCN:NYUMC_ISG\\tPM:GridION"
+        readgroup_instrument="\\tPL:ONT\\tCN:NYUMC_ISG\\tPM:GridION"
         ;;
     MSSM_Revio)
-        readgroup_instrument="PL:PACBIO\\tCN:MSSM\\tPM:REVIO"
+        readgroup_instrument="\\tPL:PACBIO\\tCN:MSSM\\tPM:REVIO"
         ;;
     GTC_Revio)
-        readgroup_instrument="PL:PACBIO\\tCN:NYUMC_GTC\\tPM:REVIO"
+        readgroup_instrument="\\tPL:PACBIO\\tCN:NYUMC_GTC\\tPM:REVIO"
         ;;
     GTC_NovaSeq)
-        readgroup_instrument="PL:ILLUMINA\\tCN:NYUMC_GTC\\tPM:NovaSeq_6000"
+        readgroup_instrument="\\tPL:ILLUMINA\\tCN:NYUMC_GTC\\tPM:NovaSeq_6000"
         ;;
     GTC_NextSeq)
-        readgroup_instrument="PL:ILLUMINA\\tCN:NYUMC_GTC\\tPM:NextSeq_500"
+        readgroup_instrument="\\tPL:ILLUMINA\\tCN:NYUMC_GTC\\tPM:NextSeq_500"
         ;;
     GTC_MiSeq)
-        readgroup_instrument="PL:ILLUMINA\\tCN:NYUMC_GTC\\tPM:MiSeq"
+        readgroup_instrument="\\tPL:ILLUMINA\\tCN:NYUMC_GTC\\tPM:MiSeq"
         ;;
     esac
     
     #BUGBUG BC: shows up in bwa command line but at some point disappears from the bam header
-    readgroup="${readgroup}\\t${readgroup_instrument}\\t${readgroup_date}\\tBC:${sample_bcs}\\tPU:${fc/./}-${sample_bcs}"
+    readgroup="${readgroup}${readgroup_instrument}\\t${readgroup_date}\\tBC:${sample_bcs}\\tPU:${fc/./}-${sample_bcs}"
 fi
 
 echo "[getReadgroup] ${readgroup}"
