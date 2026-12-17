@@ -71,6 +71,9 @@ fi
 echo
 echo "Mapping to ${mappedgenome} with pbmm2..."
 date
+#can be created in your home as follows:
+#conda install pbmm2=1.13.0
+#conda create -n pacbio_pbmm2 pbmm2
 module unload python
 module add anaconda3
 conda activate pacbio_pbmm2
