@@ -25,6 +25,7 @@ if [ -e "../../fastq/${fc}" ]; then
 fi
 
 
+echo "Starting bcl2fastq"
 #https://hpc.nih.gov/apps/bcl2fastq.html says optimal relative allocations but doesn't seem to change runtime much:- r 0.25 -w 0.25 -p 0.875
 #bumps up processing-threads over NSLOTS up based on observed CPU usage
 #Info on --use-bases-mask https://www.biostars.org/p/344768/
@@ -36,7 +37,7 @@ bcl2fastq --fastq-compression-level 9 --no-lane-splitting --minimum-trimmed-read
 
 
 echo "Restricting permissions on non-mauranolab/CEGS/SARS projects"
-find ../../fastq/${fc}  -maxdepth 1 -name "Project_*" -type d -not -name "Project_Maurano" -not -name "Project_CEGS" -not -name "Project_SARS" -print0 | xargs -0 --no-run-if-empty echo chgrp mauranolab-seq
+find ../../fastq/${fc}  -maxdepth 1 -name "Project_*" -type d -not -name "Project_Maurano" -not -name "Project_CEGS" -not -name "Project_SARS" -print0 | xargs -0 --no-run-if-empty chgrp mauranolab-seq
 
 
 echo
