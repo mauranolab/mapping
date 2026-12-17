@@ -52,7 +52,7 @@ parser.add_argument("--dropUnmappedReads", action = "store_true", default = Fals
 parser.add_argument("--copyCigar", action = "store_true", default = False, help = "Copy CIGAR string to OC tag [%(default)s]")
 
 parser.add_argument("--failUnwantedRefs", action = "store_true", default = False, help = "Reads mapping to unwanted reference sequences will be failed [%(default)s]")
-parser.add_argument("--unwanted_refs_list", action = "store", type = str, default = "hap|random|^chrUn_|_alt$|scaffold|^C\d+", help = "Regex defining unwanted reference sequences [%(default)s]")
+parser.add_argument("--unwanted_refs_list", action = "store", type = str, default = r"hap|random|^chrUn_|_alt$|scaffold|^C\d+", help = "Regex defining unwanted reference sequences [%(default)s]")
 parser.add_argument("--min_mapq", action = "store", type = int, default = 0, help = "Reads must have at least this MAPQ to pass filter [%(default)s]")
 parser.add_argument("--max_mismatches", action = "store", type = float, help = "Maximum mismatches to pass filter, either an integer representing a fixed cutoff or a decimal [0-1] for a variable cutoff as a proportion of read length [%(default)s]")
 parser.add_argument("--reqFullyAligned", action = "store_true", default = False, help = "Require full length of read to align without insertions, deletions, or clipping")
@@ -310,7 +310,7 @@ newheader = unfiltered_reads.header.to_dict()
 
 if args.reheader is not None:
     try:
-        if re.search('\.bam$', args.reheader) is not None:
+        if re.search(r'\.bam$', args.reheader) is not None:
             reheaderFile = pysam.AlignmentFile(args.reheader, "rb")
             reheaderDict = reheaderFile.header.to_dict()
         else:
