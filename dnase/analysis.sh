@@ -434,7 +434,7 @@ elif [[ "${sampleType}" == "dnase" ]] || [[ "${sampleType}" == "atac" ]] || [[ "
     echo "track name=${ucscName}-dens description=\"${ucscTrackDescriptionDataType} Density ${name} (${analyzedReadsM}M analyzed reads; normalized to 1M)\" maxHeightPixels=30 color=${trackcolor} viewLimits=0:3 autoScale=off visibility=full type=bigWig ${UCSCbase}/${name}.${mappedgenome}.density.bw"
     
     
-    if [[ "${sampleType}" != "chipseq" ]] ; then
+    if [[ "${sampleType}" != "chipseq" ]]; then
         echo
         echo "Making cut count track"
         unstarch ${sampleOutdir}/${name}.${mappedgenome}.reads.starch |
