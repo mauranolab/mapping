@@ -92,10 +92,10 @@ for mod in cpg msp m6a nuc; do
                     next; \
                 } \
             } \
-        }' > ${TMPDIR}/{name}.${mappedgenome}.strand.txt
+        }' > ${TMPDIR}/${name}.${mappedgenome}.strand.txt
         
         cat ${TMPDIR}/${name}.${mappedgenome}.${mod}.bed |
-        /gpfs/home/mauram01/bin/lookup.pl -d ${TMPDIR}/{name}.${mappedgenome}.strand.txt -k 1 -v 2 -l 4 -m |
+        /gpfs/home/mauram01/bin/lookup.pl -d ${TMPDIR}/${name}.${mappedgenome}.strand.txt -k 1 -v 2 -l 4 -m |
         awk -F "\t" 'BEGIN {OFS="\t"} { \
             #blue / top \
             if($13=="CT") {$9="0,0,255"} \
