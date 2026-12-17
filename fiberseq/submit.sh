@@ -91,7 +91,7 @@ if [[ "${processingCommand}" == "map" ]] && [[ "${sampleType}" == "dafseq" ]]; t
     mapname="multi"
     #Needed to be longer than 4h for some of the bigger runs
     qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 8 --time 5-0:00:00 --mem=36G -o "${sampleOutdir}" -N "mapdafseq.${name}.${mapname}" "${src}/map_dafseq.sh ${genomesToMap} ${analysisType} ${sampleOutdir} ${BS} ${src} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.mapdafseq.${mapname}
-    analysisHold="-hold_jid `cat  ${sampleOutdir}/sgeid.mapdafseq.${mapname}`"
+    analysisHold="-hold_jid `cat ${sampleOutdir}/sgeid.mapdafseq.${mapname}`"
     #TODO pull analysis out of this?
     
     #TODO hardcoded list of potential flank custom references, exactly zero or two must be present
@@ -109,7 +109,7 @@ if [[ "${processingCommand}" == "map" ]] && [[ "${sampleType}" == "dafseq" ]]; t
         done
     fi
     if [ -n "${payloadGenomes}" ]; then
-        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 4:00:00 --mem=10G -o "${sampleOutdir}" -N "assign_payloads.${name}.${mapname}" -hold_jid `cat  ${sampleOutdir}/sgeid.mapdafseq.${mapname}` "${src}/assign_payloads.sh ${payloadGenomes} ${sampleOutdir} ${flankCustomReference} ${src}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.assign_payloads.${mapname}
+        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 4:00:00 --mem=10G -o "${sampleOutdir}" -N "assign_payloads.${name}.${mapname}" -hold_jid `cat ${sampleOutdir}/sgeid.mapdafseq.${mapname}` "${src}/assign_payloads.sh ${payloadGenomes} ${sampleOutdir} ${flankCustomReference} ${src}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.assign_payloads.${mapname}
     fi
 else
     for curGenome in `echo ${genomesToMap} | perl -pe 's/,/ /g;'`; do
@@ -126,16 +126,16 @@ else
             #TODO time limit too short for mESC_Parental_EcoGII~ProNex-BS27274A (set to 3-0:00:00 days for GPU version)
             #gaves about 4x speedup in one case
             qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 6 --gres=gpu:a100:1 --time 3-0:00:00 --mem=20G -o "${sampleOutdir}" -N "map.${name}.${curGenome}" "${src}/map.sh ${analysisType} ${curGenome} ${sampleOutdir} ${BS} ${src} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.map.${curGenome}
-            analysisHold="-hold_jid `cat  ${sampleOutdir}/sgeid.map.${curGenome}`"
+            analysisHold="-hold_jid `cat ${sampleOutdir}/sgeid.map.${curGenome}`"
             #Since GPU use is enabled, put pbmm2 into separate job to reduce runtime and permit non-gpu nodes? Also would simplify integration with ont_fiberseq
             
         elif [[ "${processingCommand}" == "map" ]] && [[ "${sampleType}" == "ont_fiberseq" ]]; then
             qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 3 --time 4:00:00 --mem=24G -o "${sampleOutdir}" -N "map_ont.${name}.${curGenome}" "${src}/map_ont.sh ${curGenome} ${sampleOutdir} ${BS} ${src} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.map.${curGenome}
-            analysisHold="-hold_jid `cat  ${sampleOutdir}/sgeid.map.${curGenome}`"
+            analysisHold="-hold_jid `cat ${sampleOutdir}/sgeid.map.${curGenome}`"
             
         elif [[ "${processingCommand}" == "aggregate" ]]; then
             qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 6 --time 3-0:00:00 --mem-per-cpu 8G -o "${sampleOutdir}" -N "merge.${name}.${curGenome}" "${src}/merge.sh ${curGenome} ${sampleOutdir} ${BS} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.merge.${curGenome}
-            analysisHold="-hold_jid `cat  ${sampleOutdir}/sgeid.merge.${curGenome}`"
+            analysisHold="-hold_jid `cat ${sampleOutdir}/sgeid.merge.${curGenome}`"
         fi
         #Only other alternative is processingCommand=none
         
@@ -144,7 +144,7 @@ else
             #tried 4G->6G for K562_Fiberseq_EpiCypher-SRR33658083
             #tried 6G->8G when enabling FIRE calls
             qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 3-0:00:00 --mem-per-cpu 8G -o ${sampleOutdir} -N "analysis.${name}.${curGenome}" ${analysisHold} "${src}/analysis.sh ${curGenome} ${analysisType} ${sampleOutdir} ${src}"> ${sampleOutdir}/sgeid.analysis.${curGenome}
-            enrichmentHold="-hold_jid `cat  ${sampleOutdir}/sgeid.analysis.${curGenome}`"
+            enrichmentHold="-hold_jid `cat ${sampleOutdir}/sgeid.analysis.${curGenome}`"
             
             #This has to be 20G for K562_Fiberseq_EpiCypher-SRR33658083
             qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 12:00:00 --mem 10G -o ${sampleOutdir} -N "dhs-enrichment.${name}.${curGenome}" ${enrichmentHold} "${src}/dhs-enrichment.sh ${sampleOutdir} ${curGenome} ${src}"
