@@ -195,7 +195,7 @@ if echo "${sample1}" | grep -q _R1 && echo "${sample2}" | grep -q _R2 && grep "$
     echo "Unpaired read liness: ${unpairedReadLines}"
     
     
-    if gzip -l $TMPDIR/${sample1}.fastq.gz | awk 'NR==2 {exit($2!=0)}' && gzip -l $TMPDIR/${sample1}.fastq.gz | awk 'NR==2 {exit($2!=0)}' && [[ "${unpairedReadLines}" == 0 ]]; then
+    if gzip -l $TMPDIR/${sample1}.fastq.gz | awk 'NR==2 {exit($2!=0)}' && gzip -l $TMPDIR/${sample2}.fastq.gz | awk 'NR==2 {exit($2!=0)}' && [[ "${unpairedReadLines}" == 0 ]]; then
         echo "WARNING: No tags passed filtering, quitting successfully"
         exit 0
     fi
