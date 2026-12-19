@@ -59,7 +59,7 @@ bam2instrument()
 
 
 
-jobid=$SGE_TASK_ID
+jobid=${SGE_TASK_ID}
 readsFq=`awk -v jobid=$jobid 'NR==jobid' ${sampleOutdir}/inputs.map.txt`
 if [ ! -f "${readsFq}" ]; then
     echo "ERROR: Can not find file ${readsFq}"
@@ -70,7 +70,7 @@ echo "Will process reads file ${readsFq}"
 
 #What is this? Is this a historical way I encoded PE data? Is this used anymore?
 sample1=`echo ${readsFq} | awk '{print $2}'`
-if [[ "${sample1}" == "" ]] ; then
+if [[ "${sample1}" == "" ]]; then
     sample1=`basename ${readsFq} | perl -pe 's/.fa(stq)?(.gz)?$//g;'`
 fi
 
@@ -140,7 +140,7 @@ fi
 
 #BUGBUG a bit fragile
 fc=`readlink -f ${readsFq} | xargs dirname | xargs dirname | xargs dirname | xargs basename`
-if [[ ! "${fc}" =~ ^FC ]] ; then
+if [[ ! "${fc}" =~ ^FC ]]; then
     #This is an Illumina pipeline, so if the FC doesn't start with FC, something is wrong
     fcprefix=""
     #Ensure ${readgroup} is set even if we don't have a FC
@@ -228,6 +228,7 @@ if echo "${sample1}" | grep -q _R1 && echo "${sample2}" | grep -q _R2 && grep "$
 else
     PErun="FALSE"
     curfile="${fcprefix}${sample1}"
+    echo "Processing single-end data"
     
     #BUGBUG missing filterNextSeqReadsForPolyG.py for SE data
     #BUGBUG wrong adapter files
@@ -289,7 +290,7 @@ for curGenome in `echo ${genomesToMap} | perl -pe 's/,/ /g;'`; do
         
         #Previously used -n 10 but never really used XA tag and maybe was causing sampe to occasionally truncate last line of output (dropping the tags)
         bwaAlnExtractOpts="-n 3 -r ${readgroup}"
-        if [[ "$PErun" == "TRUE" ]] ; then
+        if [[ "$PErun" == "TRUE" ]]; then
             echo -e "\nMapping R2 ${reads2fq} for ${sample2}"
             date
             echo
