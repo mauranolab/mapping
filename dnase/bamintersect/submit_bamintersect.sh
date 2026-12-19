@@ -452,7 +452,7 @@ else
 fi
 
 #Try for a payload/genome-specific mask file. This is rare so check specifically here rather than always triggering an error below.
-if [ -f "${uninformativeRegionFiles}" ]; then
+if [ -f "${src}/LP_uninformative_regions/${bam2genome}_vs_${bam1genome}.bed" ]; then
     echo "Found PL-specific uninformative regions file."
     uninformativeRegionFiles="${uninformativeRegionFiles} ${src}/LP_uninformative_regions/${bam2genome}_vs_${bam1genome}.bed"
 fi
