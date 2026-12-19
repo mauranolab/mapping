@@ -143,6 +143,8 @@ fc=`readlink -f ${readsFq} | xargs dirname | xargs dirname | xargs dirname | xar
 if [[ ! "${fc}" =~ ^FC ]] ; then
     #This is an Illumina pipeline, so if the FC doesn't start with FC, something is wrong
     fcprefix=""
+    #Ensure ${readgroup} is set even if we don't have a FC
+    source ${src}/getReadgroup.sh "${BS}" "none" "${src}"
 else
     echo "Flowcell ${fc}"
     fcprefix="${fc}."
