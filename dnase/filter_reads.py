@@ -401,7 +401,7 @@ unfiltered_reads.close()
 filtered_reads.close()
 
 
-print("\n[filter_reads.py] Failure codes by read pair (", totalReads, " reads processed):", sep="", file=sys.stderr)
+print("[filter_reads.py] Failure codes by read pair (", totalReads, " reads processed):", sep="", file=sys.stderr)
 print("[filter_reads.py]", readPairFailureCodes, file=sys.stderr)
 
 
