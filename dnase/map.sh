@@ -348,7 +348,7 @@ for curGenome in `echo ${genomesToMap} | perl -pe 's/,/ /g;'`; do
     echo -e "extractcmd=${extractcmd} | (...)"
     date
     echo
-    ${extractcmd} > $TMPDIR/${curfile}.${curGenome}.bwaout.bam
+    ${extractcmd} > $TMPDIR/${curfile}.${curGenome}.bwaout.sam
     
     
     echo
@@ -389,7 +389,7 @@ for curGenome in `echo ${genomesToMap} | perl -pe 's/,/ /g;'`; do
     #ParallelGCThreads is for java.lang.OutOfMemoryError: unable to create new native thread
     java -XX:ParallelGCThreads=1 -Dpicard.useLegacyParser=false -jar ${PICARD_ROOT}/libs/picard.jar CreateSequenceDictionary -O $TMPDIR/${curfile}.${curGenome}.dict -R ${referencefasta} -GENOME_ASSEMBLY ${annotationgenome}
     
-    samtools sort -@ $NSLOTS -m 1750M -O bam -T $TMPDIR/${curfile}.sortbyname -l 1 -n $TMPDIR/${curfile}.${curGenome}.bwaout.bam |
+    samtools sort -@ $NSLOTS -m 1750M -O bam -T $TMPDIR/${curfile}.sortbyname -l 1 -n $TMPDIR/${curfile}.${curGenome}.bwaout.sam |
     #not much gain other than avoiding disk IO doing this in a pipe as I don't think sort prints any intermediate results. Perhaps sorting fastq before mapping would be faster? https://www.biostars.org/p/15011/
     ${src}/filter_reads.py --reheader $TMPDIR/${curfile}.${curGenome}.dict ${unwanted_refs} ${dropUnmappedReads} ${copyCigar} --max_mismatches ${permittedMismatches} --min_reference_length ${minReferenceLength} --min_mapq ${minMAPQ} --min_insert_size 0 --max_insert_size ${maxInsertSize} --maxPermittedTrailingOverrun 2 - ${sampleOutdir}/${curfile}.${curGenome}.bam
     
@@ -424,7 +424,7 @@ for curGenome in `echo ${genomesToMap} | perl -pe 's/,/ /g;'`; do
     #Add MC tag containing mate CIGAR
     #Used to do this for all datasets before switching to samblaster. However, samblaster seems to miss some?
     #Needs to be sorted by coordinate
-    #java -Xmx2g -Dpicard.useLegacyParser=false -jar ${PICARD_ROOT}/libs/picard.jar FixMateInformation -INPUT ${TMPDIR}/${curfile}.${curGenome}.bwaout.bam -OUTPUT ${sampleOutdir}/${curfile}.${curGenome}.bam -VERBOSITY ERROR -QUIET TRUE -COMPRESSION_LEVEL 1
+    #java -Xmx2g -Dpicard.useLegacyParser=false -jar ${PICARD_ROOT}/libs/picard.jar FixMateInformation -INPUT ${TMPDIR}/${curfile}.${curGenome}.bwaout.sam -OUTPUT ${sampleOutdir}/${curfile}.${curGenome}.bam -VERBOSITY ERROR -QUIET TRUE -COMPRESSION_LEVEL 1
     
 #    echo
 #    echo "Cleanup"
