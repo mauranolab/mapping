@@ -40,9 +40,8 @@ new_readgroup = dict(zip(new_readgroup[::2], new_readgroup[1::2]))
 if "ID" in new_readgroup:
     new_readgroup.pop("ID")
     
-
-if len(newheader['RG']) != 1:
-    raise Exception("Unsupported")
+if 'RG' not in newheader:
+    raise Exception("No @RG entries found in header")
 
 
 #print("[updateSAMHeaderRG] starting: ", newheader, file=sys.stderr)
@@ -58,7 +57,8 @@ for key in new_readgroup:
         print("[updateSAMHeaderRG] Adding", key, "=", new_readgroup[key], sep=" ", file=sys.stderr)
 #    newheader['RG'][0][key] = new_readgroup[key]
 
-newheader['RG'][0].update(new_readgroup)
+for rg in newheader['RG']:
+    rg.update(new_readgroup)
 
 
 #Set PP tag to last @PG entry listed (should be bwa, but technically order is not specified), also makes no attempt to follow PG chain in case it is run on a merged bam file.
