@@ -41,6 +41,7 @@ date
 echo
 #Sets ${readgroup}
 #lims.py must be present in src, which submit.sh normally does (but note lims.py is in flowcells not dnase)
+source ${src}/getReadgroup.sh "${BS}" "${fc}" "${src}"
 
 #Update @RG in PacBio bam files
 ${src}/updateSAMHeaderRG.py --readgroup `echo -e ${readgroup} | perl -pe 's/\t/:/g;'` ${SampleReads} ${TMPDIR}/${name}.unmapped.bam
