@@ -1,4 +1,5 @@
 #!/bin/bash
+set -eu -o pipefail
 
 module load bedops
 
@@ -19,7 +20,7 @@ case "${mappedgenome}" in
     hotspot="/gpfs/data/isg/encode/mouseencode/mapped/ES_CJ7-DS13320/hotspots/ES_CJ7-DS13320.mm10-final/ES_CJ7-DS13320.mm10.fdr0.01.pks.starch"
     ;;
 *)
-    "Unrecognized mappedgenome ${mappedgenome}"
+    echo "Unrecognized mappedgenome ${mappedgenome}"
     exit 1
     ;;
 esac
