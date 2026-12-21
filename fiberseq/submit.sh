@@ -30,7 +30,7 @@ BS=${4}
 shift 4
 SampleReads=$@
 
-mappingsrc=/gpfs/data/mauranolab/mapped/src
+mappingsrc="/gpfs/data/mauranolab/mapped/src"
 
 processingCommand=`echo "${analysisType}" | awk -F "," '{print $1}'`
 sampleType=`echo "${analysisType}" | awk -F "," '{print $2}'`
