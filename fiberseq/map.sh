@@ -64,7 +64,8 @@ if [[ "${processingCommand}" == "mapAndCallM6A" ]]; then
     #https://github.com/fiberseq/fibertools-rs/issues/71
     
     #doesn't seem to use much memory
-    ft predict-m6a --verbose --keep --threads ${NSLOTS} ${TMPDIR}/${name}.unmapped.bam ${TMPDIR}/${name}.m6a.bam
+    #BUGBUG spamming stdout with "WARN  fibertools_rs::subcommands::fire] FIRE: no msp annotations on record; skipping"
+    ft predict-m6a --keep --threads ${NSLOTS} ${TMPDIR}/${name}.unmapped.bam ${TMPDIR}/${name}.m6a.bam
     mv ${TMPDIR}/${name}.m6a.bam ${TMPDIR}/${name}.unmapped.bam
 fi
 
