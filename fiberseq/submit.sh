@@ -40,20 +40,21 @@ if [[ "${processingCommand}" != "mapAndCallM6A" ]] && [[ "${processingCommand}" 
     exit 1
 fi
 
-if [[ "${processingCommand}" == "mapAndCallM6A" ]] && [[ "${sampleType}" == "dafseq" ]]; then
-    echo "ERROR: Not handled mapAndCallM6A and dafseq"
-    exit 3
-fi
-
-if [[ "${processingCommand}" == "mapAndCallM6A" ]] && [[ "${sampleType}" == "ont_fiberseq" ]]; then
-    echo "ERROR: Not handled mapAndCallM6A and ont_fiberseq"
-    exit 4
-fi
-
 if [[ "${sampleType}" != "fiberseq" ]] && [[ "${sampleType}" != "ont_fiberseq" ]] && [[ "${sampleType}" != "dafseq" ]]; then
     echo "ERROR submit: unknown sample type ${sampleType} in analysisType ${analysisType}"
     exit 2
 fi
+
+if [[ "${processingCommand}" == "mapAndCallM6A" ]] && [[ "${sampleType}" != "fiberseq" ]]; then
+    echo "ERROR: mapAndCallM6A handled only for fiberseq"
+    exit 3
+fi
+
+if [[ "${processingCommand}" == "aggregate" ]] && ( [[ "${sampleType}" != "fiberseq" ]] && [[ "${sampleType}" != "ont_fiberseq" ]]  ); then
+    echo "ERROR: aggregate handled only for fiberseq or ont_fiberseq"
+    exit 4
+fi
+
 
 ## TODO USE java -jar $PICARD_DIR/libs/picard.jar SplitSamByNumberOfReads to batch mapping
 
@@ -63,7 +64,7 @@ echo "Genomes ${genomesToMap}"
 
 sampleOutdir="${samplePrefix}-${BS}"
 name=`basename ${sampleOutdir}`
-mkdir -p ${sampleOutdir}
+mkdir -p "${sampleOutdir}"
 
 
 #src="/gpfs/data/mauranolab/mauram01/fiberseq/src"
