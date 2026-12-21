@@ -19,9 +19,7 @@ module load ucscutils/398
 
 ###Hardcoded configuration options
 #Common
-#qsubargs="--exclude cl40s-[8001-8019]" #New nodes
-qsubargs="--exclude=cn-[0007-0057]" #Old nodes
-#qsubargs=""
+qsubargs=""
 
 
 analysisType=${1}
