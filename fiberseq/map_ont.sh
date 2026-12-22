@@ -103,7 +103,7 @@ else
 fi
 
 
-echo "track name='${ucscName}' visibility=pack pairSearchRange=10000 maxItems=10000 type=bam minAliQual=0 bigDataUrl=https://mauranolab:chromatin@cascade.isg.med.nyu.edu/~mauram01/analysis/scratch/fiberseq/${sampleOutdir}/${name}.${mappedgenome}.bam"
+echo "track name='${ucscName}' visibility=pack pairSearchRange=10000 maxItems=10000 type=bam minAliQual=0 bigDataUrl=https://cascade.isg.med.nyu.edu/~mauram01/analysis/scratch/fiberseq/${sampleOutdir}/${name}.${mappedgenome}.bam"
 
 
 echo
