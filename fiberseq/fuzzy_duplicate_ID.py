@@ -110,7 +110,7 @@ def write_zmws(curChrom, curChromStart, strand, hash_dict_curstrand):
         fw_zmws.write(f"{value['zmws'][0]}\n")
         
         # write groups of duplicates
-        dups_writer.writerow([curChrom, curChromStart, value['count'], ';'.join(value['zmws']), ','.join(map(str, sorted(da_positions, key=abs))), ','.join(map(str, value['eligible_positions'])), strand, value['numRefBases'], value['numDeaminatedBases']])
+        dups_writer.writerow([curChrom, curChromStart, value['count']-1, ';'.join(value['zmws']), ','.join(map(str, sorted(da_positions, key=abs))), ','.join(map(str, value['eligible_positions'])), strand, value['numRefBases'], value['numDeaminatedBases']])
 
 
 # Record as we go to avoid storing all patterns into memory 
