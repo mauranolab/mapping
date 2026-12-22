@@ -56,9 +56,7 @@ echo "Generate annotation table"
 date
 
 #not heavily multithreaded -- bottleneck is bgzip at 2-3x cpu
-#unclear if separate samtools saves anything
-samtools view -@ ${NSLOTS} -u ${sampleOutdir}/${name}.${mappedgenome}.bam |
-ft extract -v --threads ${NSLOTS} --all - |
+ft extract -v --threads ${NSLOTS} ${sampleOutdir}/${name}.${mappedgenome}.bam --all - |
 bgzip -@ ${NSLOTS} -l 9 > ${sampleOutdir}/${name}.${mappedgenome}.tsv.gz
 
 
@@ -66,19 +64,19 @@ echo
 echo "extract annotations"
 date
 
-#Exclude unmapped, secondary, fail QC alignments
-samtools view -@ ${NSLOTS} -u ${sampleOutdir}/${name}.${mappedgenome}.bam |
-ft extract -F 772  --threads ${NSLOTS} \
-    --cpg ${TMPDIR}/${name}.${mappedgenome}.cpg.bed \
-    --msp ${TMPDIR}/${name}.${mappedgenome}.msp.bed \
-    --m6a ${TMPDIR}/${name}.${mappedgenome}.m6a.bed \
-    --nuc ${TMPDIR}/${name}.${mappedgenome}.nuc.bed
-
 
 echo
-for mod in cpg msp m6a nuc; do
+modlist="msp m6a nuc"
+if [[ "${sampleType}" != "dafseq" ]]; then
+    modlist="${modlist} cpg"
+fi
+
+for mod in ${modlist}; do
     echo "make bb file for ${mod}"
     date
+    
+    #Exclude unmapped, secondary, fail QC alignments
+    ft extract -F 772 --threads ${NSLOTS} ${sampleOutdir}/${name}.${mappedgenome}.bam --${mod} ${TMPDIR}/${name}.${mappedgenome}.${mod}.bed
     
     if [[ "${sampleType}" == "dafseq" ]] && [[ "${mod}" == "m6a" ]]; then
         echo "Coloring DAF-seq M6A calls by strand"
@@ -113,7 +111,7 @@ for mod in cpg msp m6a nuc; do
     #I think sort-bed might have additional limits
     #BED row length exceeds capacity at line 99522 in tmp/mESC_Parental_EcoGII~30U_37C_10min-BS27714A/mESC_Parental_EcoGII~30U_37C_10min-BS27714A.mm10.m6a.bed.
     #Check that you have unix newlines (cat -A) or increase TOKENS_MAX_LENGTH in BEDOPS.Constants.hpp and recompile BEDOPS.
-    #starch gives error on some samples
+    #Would be better suited to starch, but gives error on some samples
     #ERROR: Remainder of BED input after id field is too long (must be less than 32767 characters long)
     #So just use unix sort, -k3,3 is attempt to make more compatible with bedops order (but ignores successive columns in case of tie)
     LC_COLLATE=C sort -k1,1 -k2,2n -k3,3 ${TMPDIR}/${name}.${mappedgenome}.${mod}.bed | tee ${TMPDIR}/${name}.${mappedgenome}.${mod}.sorted.bed | bgzip -@ ${NSLOTS} -l 9  - > ${sampleOutdir}/${name}.${mappedgenome}.${mod}.bed.gz
@@ -126,8 +124,7 @@ echo
 echo "extract fire"
 date
 ##Needs a bit >6G memory, which was limit for Fiber-seq
-samtools view -@ ${NSLOTS} -u ${sampleOutdir}/${name}.${mappedgenome}.bam |
-ft fire -v --threads ${NSLOTS} --extract - ${TMPDIR}/${name}.${mappedgenome}.fire.bed
+ft fire -v --threads ${NSLOTS} --extract ${sampleOutdir}/${name}.${mappedgenome}.bam ${TMPDIR}/${name}.${mappedgenome}.fire.bed
 
 echo "extract fire"
 date
