@@ -82,16 +82,29 @@ cp -p ${mappingsrc}/flowcells/lims.py ${mappingsrc}/dnase/genomeinfo.sh ${mappin
 
 
 
-if [[ "${processingCommand}" == "map" ]] && [[ "${sampleType}" == "dafseq" ]]; then
-#    mapname="${name}."`echo ${genomesToMap} | perl -pe 's/(cegsvectors|enhancercluster)_//g;'`
+if [[ "${sampleType}" == "dafseq" ]]; then
+    #mapname="${name}."`echo ${genomesToMap} | perl -pe 's/(cegsvectors|enhancercluster)_//g;'`
     #Truncate the name to fit in the 255-char limit for the SLURM output log file
-#    mapname=${mapname:0:200}
+    #mapname=${mapname:0:200}
     #file names getting too long, we don't do multiple mapping runs usually anyway
     mapname="multi"
-    #Needed to be longer than 4h for some of the bigger runs
-    qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 8 --time 5-0:00:00 --mem=36G -o "${sampleOutdir}" -N "mapdafseq.${name}.${mapname}" "${src}/map_dafseq.sh ${genomesToMap} ${analysisType} ${sampleOutdir} ${BS} ${src} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.mapdafseq.${mapname}
-    analysisHold="-hold_jid `cat ${sampleOutdir}/sgeid.mapdafseq.${mapname}`"
-    #TODO pull analysis out of this?
+    
+    analysisHold=""
+    if [[ "${processingCommand}" == "map" ]]; then
+        rm -f ${sampleOutdir}/sgeid.mapdafseq.${mapname}
+        #Parallelize large mapping jobs
+        maxGenomesPerJob=25
+        IFS=',' read -r -a genomesToMapArray <<< "${genomesToMap}"
+        for (( i=0; i<${#genomesToMapArray[@]}; i+=${maxGenomesPerJob} )); do
+            genomebatch=( "${genomesToMapArray[@]:i:${maxGenomesPerJob}}" )
+            curGenomesToMap=$(IFS=','; printf '%s' "${genomebatch[*]}")
+            #Needed to be longer than 4h for some of the bigger runs
+            qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 3 --time 5-0:00:00 --mem=36G -o "${sampleOutdir}" -N "mapdafseq.${name}.${mapname}" "${src}/map_dafseq.sh ${curGenomesToMap} ${analysisType} ${sampleOutdir} ${BS} ${src} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' >> ${sampleOutdir}/sgeid.mapdafseq.${mapname}
+        done
+        analysisHold="-hold_jid `cat ${sampleOutdir}/sgeid.mapdafseq.${mapname} | perl -pe 's/\n/,/g;' | perl -pe 's/,+$//g;'`"
+        #TODO pull analysis out of map_dafseq to run later? Hard given map iterates over many genomes.
+    fi
+    #Only other alternative is processingCommand=none
     
     #TODO hardcoded list of potential flank custom references, exactly zero or two must be present
     #comma-separated list of two flank custom references
@@ -104,13 +117,13 @@ if [[ "${processingCommand}" == "map" ]] && [[ "${sampleType}" == "dafseq" ]]; t
     payloadGenomes=`echo "${genomesToMap}" | perl -pe 's/,/\n/g;' | awk '$0~/^(cegsvectors|enhancercluster)_/' | perl -pe 's/\n/,/g;' | perl -pe 's/,+$//g;'`
     if [[ "${flankCustomReference}" != "none" ]]; then
         for curFlankCustomReference in `echo ${flankCustomReference} | perl -pe 's/,/ /g;'`; do
-            payloadGenomes=`echo ${payloadGenomes} | perl -pe 's/,/\n/g;' | grep -v ${curFlankCustomReference} | perl -pe 's/\n/,/g;' | perl -pe 's/,+$//g;'`
+            payloadGenomes=`echo ${payloadGenomes} | perl -pe 's/,/\n/g;' | grep -v "${curFlankCustomReference}" | perl -pe 's/\n/,/g;' | perl -pe 's/,+$//g;'`
         done
     fi
     if [ -n "${payloadGenomes}" ]; then
-        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 4:00:00 --mem=10G -o "${sampleOutdir}" -N "assign_payloads.${name}.${mapname}" -hold_jid `cat ${sampleOutdir}/sgeid.mapdafseq.${mapname}` "${src}/assign_payloads.sh ${payloadGenomes} ${sampleOutdir} ${flankCustomReference} ${src}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.assign_payloads.${mapname}
+        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 4:00:00 --mem=10G -o "${sampleOutdir}" -N "assign_payloads.${name}.${mapname}" ${analysisHold} "${src}/assign_payloads.sh ${payloadGenomes} ${sampleOutdir} ${flankCustomReference} ${src}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.assign_payloads.${mapname}
     fi
-else
+elif [[ "${sampleType}" == "fiberseq" ]] || [[ "${sampleType}" == "ont_fiberseq" ]]; then
     for curGenome in `echo ${genomesToMap} | perl -pe 's/,/ /g;'`; do
         echo
         echo "Submitting jobs for ${curGenome}"
@@ -138,17 +151,18 @@ else
         fi
         #Only other alternative is processingCommand=none
         
-        if [[ "${sampleType}" == "fiberseq" ]] || [[ "${sampleType}" == "ont_fiberseq" ]]; then
-            #TODO time limit too short for mESC_Parental_EcoGII~ProNex-BS27274A (set to 3-0:00:00 days)
-            #tried 4G->6G for K562_Fiberseq_EpiCypher-SRR33658083
-            #tried 6G->8G when enabling FIRE calls
-            qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 3-0:00:00 --mem-per-cpu 8G -o ${sampleOutdir} -N "analysis.${name}.${curGenome}" ${analysisHold} "${src}/analysis.sh ${curGenome} ${analysisType} ${sampleOutdir} ${src}"> ${sampleOutdir}/sgeid.analysis.${curGenome}
-            enrichmentHold="-hold_jid `cat ${sampleOutdir}/sgeid.analysis.${curGenome}`"
-            
-            #This has to be 20G for K562_Fiberseq_EpiCypher-SRR33658083
-            qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 12:00:00 --mem 10G -o ${sampleOutdir} -N "dhs-enrichment.${name}.${curGenome}" ${enrichmentHold} "${src}/dhs-enrichment.sh ${sampleOutdir} ${curGenome} ${src}"
-        fi
+        #TODO time limit too short for mESC_Parental_EcoGII~ProNex-BS27274A (set to 3-0:00:00 days)
+        #tried 4G->6G for K562_Fiberseq_EpiCypher-SRR33658083
+        #tried 6G->8G when enabling FIRE calls
+        #ram851 reports this needs to be 96G for human 30x data
+        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 3-0:00:00 --mem-per-cpu 8G -o ${sampleOutdir} -N "analysis.${name}.${curGenome}" ${analysisHold} "${src}/analysis.sh ${curGenome} ${analysisType} ${sampleOutdir} ${src}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.analysis.${curGenome}
+        enrichmentHold="-hold_jid `cat ${sampleOutdir}/sgeid.analysis.${curGenome}`"
+        
+        #This has to be 20G for K562_Fiberseq_EpiCypher-SRR33658083
+        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 12:00:00 --mem 10G -o ${sampleOutdir} -N "dhs-enrichment.${name}.${curGenome}" ${enrichmentHold} "${src}/dhs-enrichment.sh ${sampleOutdir} ${curGenome} ${src}"
     done
+else
+    echo "ERROR impossible!"
 fi
 
 
