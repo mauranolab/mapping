@@ -97,6 +97,7 @@ annotateNearestGeneName() {
     awk -F "|" 'BEGIN {OFS="\t"} { \
         split($2, gene, "\t"); if(gene[4]=="") {gene[4]="-"} \
         if($3=="NA" || $3==0) { \
+            #Dont add distance for direct overlaps
             distance = ""; \
         } else if($3>0) { \
             distance = "-" $3 "bp"; \
