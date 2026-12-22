@@ -38,7 +38,7 @@ if [[ "${processingCommand}" =~ ^map ]]; then
         #NB This must match exactly what is in map.sh
         #BUGBUG a bit fragile
         fc=`readlink -f ${f1} | xargs dirname | xargs dirname | xargs dirname | xargs basename`
-        if [[ ! "${fc}" =~ ^FC ]] ; then
+        if [[ ! "${fc}" =~ ^FC ]]; then
             fc=""
         else
             fc="${fc}."
