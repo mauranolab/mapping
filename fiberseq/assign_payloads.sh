@@ -213,9 +213,9 @@ done > ${TMPDIR}/${name}.m6a.payloads.bed
 LC_COLLATE=C sort -k1,1 -k2,2n -k3,3 ${TMPDIR}/${name}.m6a.payloads.bed > ${sampleOutdir}/${name}.m6a.payloads.bed
 
 #BUGBUG manually excluding loxlox payloads from .bed file so it doesn't break M6A track (since not in chrom.sizes)
-#BUGBUG the enhancercluster_ spacer references also cause trouble
-cat ${sampleOutdir}/${name}.m6a.payloads.bed |  awk -F "\t" 'BEGIN {OFS="\t"} $1!="EnhancerCluster_LP305_loxlox" && $1!= "LP300" && $1!= "LP305" && $1!= "LP400"' > ${TMPDIR}/${name}.m6a.payloads.forBigBed.bed
-bedToBigBed -tab -type=bed12 -allow1bpOverlap ${TMPDIR}/${name}.m6a.payloads.forBigBed.bed /gpfs/data/cegs/sequences/cegsvectors/cegsvectors.chrom.sizes ${sampleOutdir}/${name}.m6a.payloads.bb
+cat ${sampleOutdir}/${name}.m6a.payloads.bed | awk -F "\t" 'BEGIN {OFS="\t"} $1!="EnhancerCluster_LP305_loxlox" && $1!= "LP300" && $1!= "LP305" && $1!= "LP400"' > ${TMPDIR}/${name}.m6a.payloads.forBigBed.bed
+sort -k1,1 /gpfs/data/mauranolab/mauram01/DAFseq/sequences/enhancercluster/enhancercluster.chrom.sizes /gpfs/data/cegs/sequences/cegsvectors/cegsvectors.chrom.sizes > $TMPDIR/merged.chrom.sizes
+bedToBigBed -tab -type=bed12 -allow1bpOverlap ${TMPDIR}/${name}.m6a.payloads.forBigBed.bed $TMPDIR/merged.chrom.sizes ${sampleOutdir}/${name}.m6a.payloads.bb
 
 ucscName="${name}"
 #Remove "new" from the end of path so that we can reprocess data without affecting live data
