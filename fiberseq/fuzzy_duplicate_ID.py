@@ -119,25 +119,25 @@ with open(f'{name}.DAF_DeDuplicated_zmws.txt','w') as fw_zmws, \
      open(f'{name}.DAF_duplicate_reads.tsv','w') as fw_dups:
     
     stats_writer = csv.writer(fw_stats, delimiter="\t", lineterminator=os.linesep)
-    stats_header = ['group', 'total_chrom_starts', 'total_alignments', 'duplicate_alignments', 'percent_dup']
+    stats_header = ['chrom', 'starts', 'alignments', 'processed_alignments', 'duplicate_alignments', 'percent_dup']
     stats_writer.writerow(stats_header)
     
     dups_writer = csv.writer(fw_dups, delimiter="\t", lineterminator=os.linesep)
     header = ['chrom', 'chromStart', 'duplicate_count', 'zmws', "da_positions", "eligible_positions", "strand", "numRefBases", "numDeaminatedBases"]
     dups_writer.writerow(header)
     
-    processed_count = 0
-    total_duplicates = 0
+    processed_alignments_total = 0
+    duplicate_alignments_total = 0
     start_time = time.time()
     
     # use order of ambiguous bases (Y/R), loop over each unique group
     # negative value for reference base, positive value for deamination
     for curChrom in bam.references:
-        patterns_written = 0
-        total_alignments = 0
-        duplicate_alignments = 0
-        chrom_alignments = 0
-        total_chrom_starts = 0
+        patterns_written_curChrom = 0
+        processed_alignments_curChrom = 0
+        duplicate_alignments_curChrom = 0
+        alignments_curChrom = 0
+        total_starts_curChrom = 0
         chrom_start_time = time.time()
         
         #hash_dict contains a dictionary keyed by strand; each entry points to another hash keyed by the da_positions of each read, and containing both count and a representative read name ('zmws')
@@ -148,24 +148,24 @@ with open(f'{name}.DAF_DeDuplicated_zmws.txt','w') as fw_zmws, \
                 #Flush reads from last group
                 for strand in hash_dict:
                     write_zmws(curChrom, curChromStart, strand, hash_dict[strand])
-                    patterns_written += len(hash_dict[strand])
-                    total_alignments += sum(v['count'] for v in hash_dict[strand].values())
-                    duplicate_alignments += sum(v['count'] - 1 for v in hash_dict[strand].values() if v['count'] > 1)
+                    patterns_written_curChrom += len(hash_dict[strand])
+                    processed_alignments_curChrom += sum(v['count'] for v in hash_dict[strand].values())
+                    duplicate_alignments_curChrom += sum(v['count'] - 1 for v in hash_dict[strand].values() if v['count'] > 1)
                 
                 hash_dict = { 'CT':{}, 'GA':{} }
                 curChromStart = read.reference_start
-                total_chrom_starts += 1
+                total_starts_curChrom += 1
             
-            chrom_alignments += 1
-            if verbose and chrom_alignments % 5000 == 0:
+            alignments_curChrom += 1
+            if verbose and alignments_curChrom % 5000 == 0:
                 elapsed = time.time() - chrom_start_time
-                print(f"[fuzzy_duplicate_ID.py] {curChrom}:{curChromStart}: Processed {chrom_alignments} alignments in {elapsed:.1f}s ({chrom_alignments/elapsed:.0f} alignments/s), {len(hash_dict['CT']) + len(hash_dict['GA'])} unique")
+                print(f"[fuzzy_duplicate_ID.py] {curChrom}:{curChromStart}: Processed {alignments_curChrom} alignments in {elapsed:.1f}s ({alignments_curChrom/elapsed:.0f} alignments/s), {len(hash_dict['CT']) + len(hash_dict['GA'])} unique")
             
             #Our bam files don't have any unmapped reads with RNAME/POS populated but check for unmapped just in case
             if not read.is_secondary and not read.is_supplementary and not read.is_unmapped:
                 strand = read.get_tag('ST')
                 if strand in ['CT', 'GA']:
-                    processed_count += 1
+                    processed_alignments_total += 1
                     
                     # (C --> T) or (G --> A)
                     if strand == 'CT':
@@ -208,19 +208,19 @@ with open(f'{name}.DAF_DeDuplicated_zmws.txt','w') as fw_zmws, \
         #Should be safe to do without checking, if it has been recently flushed nothing will be written
         for strand in hash_dict:
             write_zmws(curChrom, curChromStart, strand, hash_dict[strand])
-            patterns_written += len(hash_dict[strand])
-            total_alignments += sum(v['count'] for v in hash_dict[strand].values())
-            duplicate_alignments += sum(v['count'] - 1 for v in hash_dict[strand].values() if v['count'] > 1)
+            patterns_written_curChrom += len(hash_dict[strand])
+            processed_alignments_curChrom += sum(v['count'] for v in hash_dict[strand].values())
+            duplicate_alignments_curChrom += sum(v['count'] - 1 for v in hash_dict[strand].values() if v['count'] > 1)
         
         # calculate stats
-        total_duplicates += duplicate_alignments
-        percent_dup = (duplicate_alignments/total_alignments)*100 if total_alignments > 0 else 0
-        stats_writer.writerow([curChrom, total_chrom_starts, total_alignments, duplicate_alignments, percent_dup])
+        duplicate_alignments_total += duplicate_alignments_curChrom
+        percent_dup = (duplicate_alignments_curChrom/processed_alignments_curChrom)*100 if processed_alignments_curChrom > 0 else 0
+        stats_writer.writerow([curChrom, total_starts_curChrom, alignments_curChrom, processed_alignments_curChrom, duplicate_alignments_curChrom, percent_dup])
         if verbose:
-            print(f"[fuzzy_duplicate_ID.py] Finished {curChrom} ({total_chrom_starts} chrom starts): {chrom_alignments} alignments, {patterns_written} ZMWs written, {percent_dup:.1f}% duplicates")
+            print(f"[fuzzy_duplicate_ID.py] Finished {curChrom} ({total_starts_curChrom} chrom starts): {alignments_curChrom} alignments, {patterns_written_curChrom} ZMWs written, {percent_dup:.1f}% duplicates")
 
 
 total_time = time.time() - start_time
-if processed_count>0:
-    print(f"[fuzzy_duplicate_ID.py] Total {total_duplicates} duplicates out of {processed_count} alignments, ({100*total_duplicates/processed_count:.1f}%)")
-print(f"[fuzzy_duplicate_ID.py] Completed in {total_time:.1f}s ({processed_count/total_time:.0f} alignments/s)")
+if processed_alignments_total>0:
+    print(f"[fuzzy_duplicate_ID.py] Total {duplicate_alignments_total} duplicates out of {processed_alignments_total} alignments, ({100*duplicate_alignments_total/processed_alignments_total:.1f}%)")
+print(f"[fuzzy_duplicate_ID.py] Completed in {total_time:.1f}s ({processed_alignments_total/total_time:.0f} alignments/s)")
