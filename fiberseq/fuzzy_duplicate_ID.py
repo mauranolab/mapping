@@ -220,6 +220,8 @@ with open(f'{name}.DAF_DeDuplicated_zmws.txt','w') as fw_zmws, \
             print(f"[fuzzy_duplicate_ID.py] Finished {curChrom} ({total_starts_curChrom} chrom starts): {alignments_curChrom} alignments, {patterns_written_curChrom} ZMWs written, {percent_dup:.1f}% duplicates")
 
 
+bam.close()
+
 total_time = time.time() - start_time
 if processed_alignments_total>0:
     print(f"[fuzzy_duplicate_ID.py] Total {duplicate_alignments_total} duplicates out of {processed_alignments_total} alignments, ({100*duplicate_alignments_total/processed_alignments_total:.1f}%)")
