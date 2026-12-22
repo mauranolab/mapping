@@ -51,7 +51,7 @@ else
     check="F"
 fi
 
-HOTSPOT_DISTR=/cm/shared/apps/hotspot/4.1/hotspot-master/hotspot-distr/
+HOTSPOT_DISTR=/gpfs/share/apps/hotspot/4.1.0/raw/hotspot/hotspot-distr
 
 
 cat <<EOF > runall.tokens.${mappedgenome}.txt
@@ -95,7 +95,7 @@ _INPUT_TAGS_ =
 ## Genome 
 _GENOME_ = $mappedgenome
 ## Tag length
-_K_ = $Kreads
+#_K_ = $Kreads
 ## Chromosome coordinates, bed format.
 #$HOTSPOT_DISTR/hotspot-deploy/bin/writeChromInfoBed.pl /gpfs/data/isg/annotation/fasta/${mappedgenome}/${mappedgenome}all.fa && cat $TMPDIR/chromInfo.bed | grep -v hap | grep -v random | grep -v chrUn | grep -v alt | grep -v scaffold > $TMPDIR/hotspots.${mappedgenome}.chromInfo.bed && rm -f $TMPDIR/chromInfo.bed
 _CHROM_FILE_ = $chromFile
