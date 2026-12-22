@@ -3,8 +3,8 @@ set -eu -o pipefail
 
 
 ## SETUP
-analysisType=${1}
-mappedgenome=${2}
+mappedgenome=${1}
+analysisType=${2}
 sampleOutdir=${3}
 #Not presently used
 BS=${4}

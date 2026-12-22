@@ -135,7 +135,7 @@ elif [[ "${sampleType}" == "fiberseq" ]] || [[ "${sampleType}" == "ont_fiberseq"
             
             #TODO time limit too short for mESC_Parental_EcoGII~ProNex-BS27274A (set to 3-0:00:00 days for GPU version)
             #gaves about 4x speedup in one case
-            qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 6 --gres=gpu:a100:1 --time 3-0:00:00 --mem=20G -o "${sampleOutdir}" -N "map.${name}.${curGenome}" "${src}/map.sh ${analysisType} ${curGenome} ${sampleOutdir} ${BS} ${src} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.map.${curGenome}
+            qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y -pe threads 6 --gres=gpu:a100:1 --time 3-0:00:00 --mem=20G -o "${sampleOutdir}" -N "map.${name}.${curGenome}" "${src}/map.sh ${curGenome} ${analysisType} ${sampleOutdir} ${BS} ${src} ${SampleReads}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.map.${curGenome}
             analysisHold="-hold_jid `cat ${sampleOutdir}/sgeid.map.${curGenome}`"
             #Since GPU use is enabled, put pbmm2 into separate job to reduce runtime and permit non-gpu nodes? Also would simplify integration with ont_fiberseq
             
