@@ -7,12 +7,10 @@ export OPENBLAS_NUM_THREADS=1
 
 
 #Load modules
-#module add fibertools/0.9.0
 module add fibertools/0.13.1
 module load python/cpu/3.14.10
 module load r/4.4.1
 module load samtools/1.20
-#module load parallel/20181122
 module load bedtools/2.30.0
 module load ucscutils/398
 
