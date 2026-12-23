@@ -28,16 +28,9 @@ rm -f ${TMPDIR}/allreadnames.txt; touch ${TMPDIR}/allreadnames.txt
 rm -f ${TMPDIR}/reads.payloads.assignments.raw.txt; touch ${TMPDIR}/reads.payloads.assignments.raw.txt
 for mappedgenome in `echo ${genomesToAnalyze} | perl -pe 's/,/ /g;'`; do
     echo "genotyping against ${mappedgenome}"
+    #-F 2820 -q 1 must match parameters used in summarizeAlignments.py
     samtools view -F 2820 -q 1 ${sampleOutdir}/${name}.${mappedgenome}.corrected_realigned.bam | cut -f1 | sort >> ${TMPDIR}/allreadnames.txt
     
-    #was -F 772 -q 1, now exclude supplemental alignments
-    #TODO could raise to -q 60 without losing much but I think it would cost the loxlox mappings since they are too short to score high
-    #--fraction-map 0.95 corresponds to 95% of the custom reference being mapped to
-    #Indel and mismatch filters are per-read, and don't try to match the region of overlap
-    #10% mismatch cutoff works for ~200bp spacers but hard to get down to 50-bp
-    
-    #BUGBUG indel cutoff computation different than prior -- denominator is alignment instead of whole read
-    #--max_indel_proportion 0.1 --max_mismatch_proportion 0.15 --min_fraction_ref 0.9 
     ${src}/summarizeAlignments.py ${sampleOutdir}/${name}.${mappedgenome}.corrected_realigned.bam > ${TMPDIR}/reads.${mappedgenome}.txt
     
     #Identify spacer and TF deletion locations to require better match over these regions
@@ -50,11 +43,12 @@ for mappedgenome in `echo ${genomesToAnalyze} | perl -pe 's/,/ /g;'`; do
             cut -f4 ${TMPDIR}/mask.${mappedgenome}.bed | perl -pe 's/\n/, /g;' | perl -pe 's/, $/\n/g;'
             bedops -m ${TMPDIR}/mask.${mappedgenome}.bed > ${TMPDIR}/mask.${mappedgenome}.merged.bed
             
-            ${src}/summarizeAlignments.py ${sampleOutdir}/${name}.${mappedgenome}.corrected_realigned.bam --bed ${TMPDIR}/mask.${mappedgenome}.merged.bed | cut -f1 > ${TMPDIR}/readnames.passingmask.${mappedgenome}.txt
+            ${src}/summarizeAlignments.py --bed ${TMPDIR}/mask.${mappedgenome}.merged.bed ${sampleOutdir}/${name}.${mappedgenome}.corrected_realigned.bam | cut -f1 > ${TMPDIR}/readnames.passingmask.${mappedgenome}.txt
             
             echo -n -e "Reducing from "
             cat ${TMPDIR}/reads.${mappedgenome}.txt | wc -l | perl -pe 's/\n/ to /g;'
             
+            #TODO match only on column 1 of ${TMPDIR}/reads.${mappedgenome}.txt
             set +e
             #In case of zero matches
             cat ${TMPDIR}/reads.${mappedgenome}.txt | fgrep -f ${TMPDIR}/readnames.passingmask.${mappedgenome}.txt > ${TMPDIR}/reads.${mappedgenome}.masked.txt
@@ -131,10 +125,10 @@ else
     awk -v numFlankRefs="${numFlankRefs}" -F "\t" 'BEGIN {OFS="\t"} $3==numFlankRefs' | cut -f1-2 > ${sampleOutdir}/${name}.reads.flanks.assignments.txt
     
     
-    #Keep reads that overlap with both flanks, and add on aligned_length_flanks column
+    #Keep reads that overlap with both flanks, and add on prop_query_aligned column
+    #compute prop_query_aligned as (aligned_length+aligned_length_flanks)/query_length
     #Note we only populate aligned_length_flanks for reads with alignments to both flanks
     zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | /gpfs/home/mauram01/bin/lookup.pl -d ${sampleOutdir}/${name}.reads.flanks.assignments.txt -k 1 -v 2 -l 1 -m -n aligned_length_flanks |
-    #compute prop_query_aligned as (aligned_length+aligned_length_flanks)/query_length
     awk -F "\t" 'BEGIN {OFS="\t"} NR==1 {$(NF+1)="prop_query_aligned";print} NR>1 {$(NF+1)=($3+$9)/$4; print}' > ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt
     cat ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt | gzip -c > ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz
     

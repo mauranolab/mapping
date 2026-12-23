@@ -27,12 +27,10 @@ def main():
     parser = argparse.ArgumentParser(prog = "summarizeAlignments.py", description="Outputs a summary table of alignments including aligned_length, fraction_query, fraction_ref, indel_proportion, mismatch_proportion. It also outputs a composite score reflecting fraction_ref (proportion of reference covered), indel_proportion (proportion of aligned sequence that is indels), mismatch_proportion (proportion of aligned sequence that is mismatches).", allow_abbrev=False)
     parser.add_argument("bam", help="Input BAM file. CIGAR string must include =/X operations, not M")
     parser.add_argument("--bed", help=" to restrict computation of statistics to regions in BED file. Must not contain any regions that overlap another.")
-#Let in secondary and supplementary alignments -- there shouldn't be any for good alignments
-#    parser.add_argument("--flag", action = "store", type = int, default = 516, help = "Exclude alignments with these flags [%(default)s]")
     parser.add_argument("--flag", action = "store", type = int, default = 2820, help = "Exclude alignments with these flags [%(default)s]")
     parser.add_argument("--max_indel_proportion", action = "store", type = float, default = 0.05, help = "Exclude alignments where indels comprise more than this fraction [%(default)s]")
     parser.add_argument("--max_mismatch_proportion", action = "store", type = float, default = 0.15, help = "Exclude alignments where mismatches comprise more than this fraction [%(default)s]") #seems low
-    parser.add_argument("--min_MAPQ", action = "store", type = int, default = 1, help = "Exclude alignments where whose MAPQ is below this [%(default)s]")
+    parser.add_argument("--min_MAPQ", action = "store", type = int, default = 1, help = "Exclude alignments where whose MAPQ is below this [%(default)s]") #could raise to -q 60 without losing much but I think it would cost the loxlox mappings since they are too short to score high
     parser.add_argument("--min_fraction_ref", action = "store", type = float, default = 0.9, help = "Reads must have at least this many reference bp in their alignment [%(default)s]")
     parser.add_argument("--min_overall_score", action = "store", type = float, default = 0.95, help = "Reads must have at least this composite score [%(default)s]")
     parser.add_argument('--version', action='version', version='%(prog)s ' + version)
