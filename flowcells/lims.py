@@ -277,7 +277,7 @@ def validateSampleSheetAndLIMS(lims, seq, limsMask, seqMask, projects="", runnam
                 if geneticModifications & customReferences:
                     print("ERROR", "duplicate custom reference", SampleName, bs, "Genetic Modification/Custom Reference", sorted(geneticModifications & customReferences), "", sep="\t")
             
-            colsSpecificToSampleType = { "R1 Trim (P5)": ["Amplicon", "Transposon DNA", "Transposon RNA", "Transposon iPCR", "Transposon 10xRNA"], "R2 Trim (P7)": ["Amplicon", "Transposon DNA", "Transposon RNA", "Transposon iPCR", "Transposon 10xRNA"], "Bait set" : ["DNA Capture", "Amplicon", "Pool", "Fiber-seq", "DAF-seq"] }
+            colsSpecificToSampleType = { "R1 Trim (P5)": ["Amplicon", "Transposon DNA", "Transposon RNA", "Transposon iPCR", "Transposon 10xRNA"], "R2 Trim (P7)": ["Amplicon", "Transposon DNA", "Transposon RNA", "Transposon iPCR", "Transposon 10xRNA"], "Bait set" : ["DNA Capture", "Amplicon", "Pool", "Fiber-seq", "DAF-seq", "FLOAT-seq"] }
             for col in colsSpecificToSampleType:
                 if curLims[col] != "":
                     if curLims["Sample Type"] not in colsSpecificToSampleType[col]:
