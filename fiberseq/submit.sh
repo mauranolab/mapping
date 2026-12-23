@@ -120,7 +120,7 @@ if [[ "${sampleType}" == "dafseq" ]]; then
         done
     fi
     if [ -n "${payloadGenomes}" ]; then
-        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 4:00:00 --mem=10G -o "${sampleOutdir}" -N "assign_payloads.${name}.${mapname}" ${analysisHold} "${src}/assign_payloads.sh ${payloadGenomes} ${sampleOutdir} ${flankCustomReference} ${src}" | perl -pe 's/[^\d].+$//g;' > ${sampleOutdir}/sgeid.assign_payloads.${mapname}
+        qsub -S /bin/bash -cwd -V ${qsubargs} -terse -j y --time 4:00:00 --mem=10G -o "${sampleOutdir}" -N "assign_payloads.${name}.${mapname}" ${analysisHold} "${src}/assign_payloads.sh ${payloadGenomes} ${sampleOutdir} ${flankCustomReference} ${src}"
     fi
 elif [[ "${sampleType}" == "fiberseq" ]] || [[ "${sampleType}" == "ont_fiberseq" ]]; then
     for curGenome in `echo ${genomesToMap} | perl -pe 's/,/ /g;'`; do
