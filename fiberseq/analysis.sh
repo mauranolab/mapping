@@ -93,7 +93,7 @@ for mod in ${modlist}; do
         }' > ${TMPDIR}/${name}.${mappedgenome}.strand.txt
         
         cat ${TMPDIR}/${name}.${mappedgenome}.${mod}.bed |
-        /gpfs/home/mauram01/bin/lookup.pl -d ${TMPDIR}/${name}.${mappedgenome}.strand.txt -k 1 -v 2 -l 4 -m |
+        ${src}/lookup.pl -d ${TMPDIR}/${name}.${mappedgenome}.strand.txt -k 1 -v 2 -l 4 -m |
         awk -F "\t" 'BEGIN {OFS="\t"} { \
             #blue / top \
             if($13=="CT") {$9="0,0,255"} \

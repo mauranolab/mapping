@@ -77,6 +77,7 @@ find ${srcbase} -maxdepth 1 -type f | xargs -I {} cp -p {} ${src}
 #Only subdir we need is stergachislab
 cp -rp ${srcbase}/stergachislab ${src}
 cp -p ${mappingsrc}/flowcells/lims.py ${mappingsrc}/dnase/genomeinfo.sh ${mappingsrc}/dnase/getReadgroup.sh ${mappingsrc}/dnase/bamintersect/subsetBAM.py ${src}
+cp -p /gpfs/home/mauram01/bin/lookup.pl ${src} #BUGBUG external dependency
 
 
 

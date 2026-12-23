@@ -128,7 +128,7 @@ else
     #Keep reads that overlap with both flanks, and add on prop_query_aligned column
     #compute prop_query_aligned as (aligned_length+aligned_length_flanks)/query_length
     #Note we only populate aligned_length_flanks for reads with alignments to both flanks
-    zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | /gpfs/home/mauram01/bin/lookup.pl -d ${sampleOutdir}/${name}.reads.flanks.assignments.txt -k 1 -v 2 -l 1 -m -n aligned_length_flanks |
+    zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | ${src}/lookup.pl -d ${sampleOutdir}/${name}.reads.flanks.assignments.txt -k 1 -v 2 -l 1 -m -n aligned_length_flanks |
     awk -F "\t" 'BEGIN {OFS="\t"} NR==1 {$(NF+1)="prop_query_aligned";print} NR>1 {$(NF+1)=($3+$9)/$4; print}' > ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt
     cat ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt | gzip -c > ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz
     
@@ -198,7 +198,7 @@ for mappedgenome in `echo ${genomesToAnalyze} | perl -pe 's/,/ /g;'`; do
 #    echo "${mappedgenome}" > /dev/stderr
     
     zcat ${sampleOutdir}/${name}.${mappedgenome}.corrected_realigned.dedup.m6a.bed.gz | 
-    /gpfs/home/mauram01/bin/lookup.pl -d ${TMPDIR}/${name}.reads.payloads.assignments.txt -k 1 -v 2 -l 4 -m |
+    ${src}/lookup.pl -d ${TMPDIR}/${name}.reads.payloads.assignments.txt -k 1 -v 2 -l 4 -m |
     
     #Limit assignments to those relevant for current custom reference
     #BUGBUG sets ID to be chromosome name instead of read name for downstream spacer analysis
@@ -241,7 +241,7 @@ cat ${sampleOutdir}/${name}.reads.payloads.assignments.txt | tail +2 | cut -f2 |
 echo
 echo "Read lengths per payload"
 zcat ${sampleOutdir}/${name}.readlengths.txt.gz |
-/gpfs/home/mauram01/bin/lookup.pl -d ${sampleOutdir}/${name}.reads.payloads.assignments.txt -k 1 -v 2 -l 1 -m -n payload |
+${src}/lookup.pl -d ${sampleOutdir}/${name}.reads.payloads.assignments.txt -k 1 -v 2 -l 1 -m -n payload |
 awk -F "\t" 'BEGIN {OFS="\t"} $NF!="NA"' > ${TMPDIR}/readlengths.txt
 
     Rscript --quiet --no-save - "${sampleOutdir}/${name}.readlengths" << EOF
