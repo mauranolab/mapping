@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--bed", help=" to restrict computation of statistics to regions in BED file. Must not contain any regions that overlap another.")
     parser.add_argument("--flag", action = "store", type = int, default = 2820, help = "Exclude alignments with these flags [%(default)s]")
     parser.add_argument("--max_indel_proportion", action = "store", type = float, default = 0.05, help = "Exclude alignments where indels comprise more than this fraction [%(default)s]")
-    parser.add_argument("--max_mismatch_proportion", action = "store", type = float, default = 0.15, help = "Exclude alignments where mismatches comprise more than this fraction [%(default)s]") #seems low
+    parser.add_argument("--max_mismatch_proportion", action = "store", type = float, default = 0.02, help = "Exclude alignments where mismatches comprise more than this fraction [%(default)s]")
     parser.add_argument("--min_MAPQ", action = "store", type = int, default = 1, help = "Exclude alignments where whose MAPQ is below this [%(default)s]") #could raise to -q 60 without losing much but I think it would cost the loxlox mappings since they are too short to score high
     parser.add_argument("--min_fraction_ref", action = "store", type = float, default = 0.9, help = "Reads must have at least this many reference bp in their alignment [%(default)s]")
     parser.add_argument("--min_overall_score", action = "store", type = float, default = 0.95, help = "Reads must have at least this composite score [%(default)s]")
@@ -72,8 +72,10 @@ def main():
             indel_length = 0
             mismatch_length = 0
             
-            #Tracks reference position as we parse the CIGAR string
+            #Tracks reference and query positions as we parse the CIGAR string
             ref_pos = read.reference_start
+            query_pos = 0
+            query_seq = read.query_sequence
             
             for cigar_op, cigar_length in read.cigartuples or []:
                 if cigar_op == 0:
@@ -112,10 +114,21 @@ def main():
                     aligned_length += overlap
                 elif cigar_op == 8:     # X
                     aligned_length += overlap
-                    mismatch_length += overlap
+                    if query_seq:
+                        for i in range(cigar_length):
+                            q_pos = query_pos + i
+                            r_pos = ref_pos + i
+                            #Avoid calling mismatches at potential deamination sites (which are denoted by ambiguity codes in the query sequence)
+                            if query_seq[q_pos] in {"A", "C", "G", "T", "a", "c", "g", "t"} and (
+                                not args.bed
+                                or any(bed_start <= r_pos < bed_end for bed_start, bed_end in bed_regions.get(read.reference_name, []))
+                            ):
+                                mismatch_length += 1
                 
                 if consumes_ref:
                     ref_pos += cigar_length
+                if consumes_query:
+                    query_pos += cigar_length
             
             # "Proportion of the alignment comprised of insertions or deletions"
             # Here the denominator is aligned reference/query span:
@@ -163,7 +176,7 @@ def main():
             
             #fraction_query = aligned_length/read.query_length
             
-            overall_score = 0.4*fraction_ref + 0.4*(1-indel_proportion) + 0.2*(1-mismatch_proportion)
+            overall_score = 0.4*fraction_ref + 0.3*(1-indel_proportion) + 0.3*(1-mismatch_proportion)
             
             if indel_proportion < args.max_indel_proportion and mismatch_proportion < args.max_mismatch_proportion and fraction_ref > args.min_fraction_ref and overall_score>args.min_overall_score:
                 #Didn't include read.mapping_quality in score, as not informative
