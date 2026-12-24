@@ -215,7 +215,7 @@ with open(f'{name}.DAF_DeDuplicated_zmws.txt','w') as fw_zmws, \
         # calculate stats
         duplicate_alignments_total += duplicate_alignments_curChrom
         percent_dup = (duplicate_alignments_curChrom/processed_alignments_curChrom)*100 if processed_alignments_curChrom > 0 else 0
-        stats_writer.writerow([curChrom, total_starts_curChrom, alignments_curChrom, processed_alignments_curChrom, duplicate_alignments_curChrom, percent_dup])
+        stats_writer.writerow([curChrom, total_starts_curChrom, alignments_curChrom, processed_alignments_curChrom, duplicate_alignments_curChrom, round(percent_dup, 2)])
         if verbose:
             print(f"[fuzzy_duplicate_ID.py] Finished {curChrom} ({total_starts_curChrom} chrom starts): {alignments_curChrom} alignments, {patterns_written_curChrom} ZMWs written, {percent_dup:.1f}% duplicates")
 
