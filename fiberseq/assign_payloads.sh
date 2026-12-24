@@ -135,6 +135,7 @@ else
     #Keep reads that overlap with both flanks, and add on prop_query_aligned column
     #compute prop_query_aligned as (aligned_length+aligned_length_flanks-68)/query_length
     #68 represents the sum of the lengths of the Big-IN loxP/loxM sites, which are present in both the flank and payload custom references.
+    #awk will interpret NA from aligned_length_flanks as 0
     #Note we only populate aligned_length_flanks for reads with alignments to both flanks
     zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | ${src}/lookup.pl -d ${sampleOutdir}/${name}.reads.flanks.assignments.txt -k 1 -v 2 -l 1 -m -n aligned_length_flanks |
     awk -F "\t" 'BEGIN {OFS="\t"} NR==1 {$(NF+1)="prop_query_aligned";print} NR>1 {$(NF+1)=($3+$9-68)/$4; print}' > ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt
