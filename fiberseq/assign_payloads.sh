@@ -39,6 +39,7 @@ for mappedgenome in `echo ${genomesToAnalyze} | perl -pe 's/,/ /g;'`; do
     if [ -s "${bedfile}" ]; then
         awk -F "\t" 'BEGIN {OFS="\t"} $4~/^(BsiWI|AvrII|PCR)_/ || $4~/DHS23\./ || $4~/DHS24\.[1-5]\-/' ${bedfile} > ${TMPDIR}/mask.${mappedgenome}.bed
         if [ -s "${TMPDIR}/mask.${mappedgenome}.bed" ]; then
+            #BUGBUG match by payload bedfile means this gets unintentionally run on DHS pools without any TF deletions
             echo -n "Additionally requiring alignment pass QC against elements: "
             cut -f4 ${TMPDIR}/mask.${mappedgenome}.bed | perl -pe 's/\n/, /g;' | perl -pe 's/, $/\n/g;'
             bedops -m ${TMPDIR}/mask.${mappedgenome}.bed > ${TMPDIR}/mask.${mappedgenome}.merged.bed
@@ -70,11 +71,15 @@ cat ${TMPDIR}/reads.payloads.assignments.raw.txt | sort -k1,1 -k8,8nr | awk 'BEG
 
 
 echo
-echo -n -e "Number of unique reads mapped\t${name}\t"
+echo -n -e "Number of unique alignments mapped\t${name}\t"
 sort ${TMPDIR}/allreadnames.txt | uniq | wc -l
 
-echo -n -e "Number of reads with raw PL assignment\t${name}\t"
+echo -n -e "Number of alignments with raw PL assignment\t${name}\t"
 zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | tail +2 | wc -l
+
+echo -n -e "Number of unique alignments with raw PL assignment\t${name}\t"
+#No need to sort since reads.payloads.assignments.raw.txt.gz is sorted by read name
+zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | tail +2 | cut -f1 | uniq | wc -l
 
 echo
 echo "Raw Payload assignments"
@@ -82,7 +87,9 @@ zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | tail +2 | c
 
 
 if [[ "${flankmapping}" == "none" ]]; then
-    cp -p ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt.gz
+    #Strip header
+    zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | tail +2 | gzip -c > ${TMPDIR}/${name}.reads.payloads.assignments.filtered.txt.gz
+    #We don't enforce prop_query_aligned cutoff here since we didn't add in the flank lengths and so can't know the full read length
     tiebreakercolumn="aligned_length"
 else
     echo
@@ -135,18 +142,21 @@ else
     
     #Enforce mapping to both flanks and require >90% of the read sequence be aligned
     zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz |
-    awk -F "\t" 'BEGIN {OFS="\t"} $NF!="NA" && $NF>0.90' | gzip -c > ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt.gz
+    awk -F "\t" 'BEGIN {OFS="\t"} $NF!="NA" && $NF>0.90' | gzip -c > ${TMPDIR}/${name}.reads.payloads.assignments.filtered.txt.gz
     
     echo
-    echo -n -e "Number of reads with raw PL assignment and valid flanks\t${name}\t"
-    zcat ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt.gz | tail +2 | wc -l
+    echo -n -e "Number of unique alignments with valid flanks and 90% of query aligned to reference\t${name}\t"
+    #${TMPDIR}/${name}.reads.payloads.assignments.filtered.txt.gz has no header
+    #No need to sort since reads.payloads.assignments.raw.txt.gz is sorted by read name
+    zcat ${TMPDIR}/${name}.reads.payloads.assignments.filtered.txt.gz | cut -f1 | uniq | wc -l
     
     tiebreakercolumn="prop_query_aligned"
 fi
 
 
 #Consolidate multiple mappings by failing those with <90% of the max score
-zcat ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt.gz |
+#Input file must be sorted on alignment name. Awk uses array so file doesn't need to be sorted on tiebreaker column
+zcat ${TMPDIR}/${name}.reads.payloads.assignments.filtered.txt.gz |
 awk -v tiebreakercolumn="${tiebreakercolumn}" -F "\t" 'BEGIN {OFS="\t"}
 function process_read() {
     for(i=1; i <= numrows; i++) {
@@ -187,6 +197,11 @@ function process_read() {
 END { if (numrows > 0) process_read() }' |
 cut -f1-2 > ${TMPDIR}/${name}.reads.payloads.assignments.txt
 
+echo -n -e "Number of unique alignments after consolidating multiple alignments\t${name}\t"
+#${TMPDIR}/${name}.reads.payloads.assignments.txt has no header
+#No need to sort since reads.payloads.assignments.raw.txt.gz is sorted by read name
+cat ${TMPDIR}/${name}.reads.payloads.assignments.txt | cut -f1 | uniq | wc -l
+
 
 echo
 echo "Generating M6A track"
@@ -222,16 +237,18 @@ echo "track name=${ucscName}-M6A-PL description=\"${name} M6A\" visibility=squis
 
 
 echo
+echo "Restricting to PL assignments from matching custom reference only"
 #Now create final ${sampleOutdir}/${name}.reads.payloads.assignments.txt after matching PL assignment to correct mapping above and any filters relating to secondary alignments etc.
 cut -f1,4 ${sampleOutdir}/${name}.m6a.payloads.bed | sort -k2,2 |
 awk -F "\t" 'BEGIN {OFS="\t"; print "alignment_name", "reference"} {print $2, $1}' > ${sampleOutdir}/${name}.reads.payloads.assignments.txt
 
 
-echo -n -e "Number of reads with pass-QC PL assignment\t${name}\t"
+echo -n -e "Number of alignments with pass-QC PL assignment\t${name}\t"
 cat ${sampleOutdir}/${name}.reads.payloads.assignments.txt | tail +2 | wc -l
 
-echo -n -e "Number of unique reads still with multiple PL assignments\t${name}\t"
-tail +2 ${sampleOutdir}/${name}.reads.payloads.assignments.txt | cut -f1 | sort | uniq -c | awk '$1>1' | wc -l
+echo -n -e "Number of unique alignments still with multiple PL assignments\t${name}\t"
+#No need to sort since reads.payloads.assignments.raw.txt.gz is sorted by read name
+tail +2 ${sampleOutdir}/${name}.reads.payloads.assignments.txt | cut -f1 | uniq -c | awk '$1>1' | wc -l
 
 
 echo
@@ -246,7 +263,7 @@ ${src}/lookup.pl -d ${sampleOutdir}/${name}.reads.payloads.assignments.txt -k 1 
 awk -F "\t" 'BEGIN {OFS="\t"} $NF!="NA"' > ${TMPDIR}/readlengths.txt
 
     Rscript --quiet --no-save - "${sampleOutdir}/${name}.readlengths" << EOF
-#Requires read() from analyzeInserts.R
+#TODO requires read() from analyzeInserts.R
 
 args = commandArgs(trailingOnly=TRUE)
 base <- args[1]
