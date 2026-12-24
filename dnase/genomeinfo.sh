@@ -95,6 +95,12 @@ rn6|rn6_sacCer3)
     referencefasta=/gpfs/data/isg/annotation/fasta/${mappedgenome}/${mappedgenome}.fa.gz
     dbsnpvcf=/dev/null
     ;;
+rn7)
+    bwaIndex=/gpfs/data/isg/annotation/bwaIndex/${mappedgenome}/${mappedgenome}
+    ploidy="--ploidy-file /gpfs/data/isg/annotation/fasta/rn7/rn7.ploidy.txt"
+    referencefasta=/gpfs/data/isg/annotation/fasta/${mappedgenome}/${mappedgenome}.fa.gz
+    dbsnpvcf=/dev/null
+    ;;
 sacCer3)
     bwaIndex=/gpfs/data/isg/annotation/bwaIndex/${mappedgenome}/${mappedgenome}
     #Maybe better to leave as diploid?
