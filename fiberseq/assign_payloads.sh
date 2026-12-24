@@ -135,10 +135,18 @@ else
     #Keep reads that overlap with both flanks, and add on prop_query_aligned column
     #compute prop_query_aligned as (aligned_length+aligned_length_flanks-68)/query_length
     #68 represents the sum of the lengths of the Big-IN loxP/loxM sites, which are present in both the flank and payload custom references.
+    #LP305 mappings are further corrected for the 470 bp of scar and ITR that appear in both the LP and flank mappings at EnhancerCluster_LP305_Sox2_6g and EnhancerCluster_LP305_Sox2_7g.
+    #BUGBUG note if LP305 or ITRs were used elsewhere this would have to be updated
     #awk will interpret NA from aligned_length_flanks as 0
     #Note we only populate aligned_length_flanks for reads with alignments to both flanks
     zcat ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz | ${src}/lookup.pl -d ${sampleOutdir}/${name}.reads.flanks.assignments.txt -k 1 -v 2 -l 1 -m -n aligned_length_flanks |
-    awk -F "\t" 'BEGIN {OFS="\t"} NR==1 {$(NF+1)="prop_query_aligned";print} NR>1 {$(NF+1)=($3+$9-68)/$4; print}' > ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt
+    awk -F "\t" 'BEGIN {OFS="\t"} \
+    NR==1 {$(NF+1)="prop_query_aligned";print} NR>1 { \
+        total_aligned_length = $3+$9-68; \
+        if ($2=="LP305") { total_aligned_length -= 470 } \
+        if(total_aligned_length<0) { total_aligned_length=0; } \
+        $(NF+1) = total_aligned_length/$4; \
+        print; }' > ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt
     cat ${TMPDIR}/${name}.reads.payloads.assignments.raw.txt | gzip -c > ${sampleOutdir}/${name}.reads.payloads.assignments.raw.txt.gz
     
     #Enforce mapping to both flanks and require >90% of the read sequence be aligned
