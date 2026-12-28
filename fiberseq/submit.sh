@@ -20,6 +20,7 @@ module load ucscutils/398
 qsubargs=""
 
 
+#BUGBUG analysisType/genomesToMap doesn't match dnase/submit.sh
 analysisType=${1}
 genomesToMap=${2}
 samplePrefix=${3}
